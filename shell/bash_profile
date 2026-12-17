@@ -1,0 +1,33 @@
+# ~/.bash_profile — login shell startup.
+
+# Keep normal profile behavior (PATH, etc.) on every login shell.
+if [ -f "$HOME/.profile" ]; then
+    . "$HOME/.profile"
+fi
+
+# On the autologin virtual terminal (tty1) ONLY: launch the Plasma Wayland
+# session, and lock on every RE-login (after a logout) so you get back in with
+# just your fingerprint. The first login of each boot stays unlocked (matches
+# normal boot). `exec` replaces this shell with Plasma; on logout the login
+# shell ends, agetty re-runs autologin, and we land back here -> Plasma
+# relaunches. The marker in /dev/shm (wiped on reboot) distinguishes the first
+# login of a boot from a logout re-login.
+#
+# Guarded to tty1 so tty2-tty6 and SSH stay normal shells for recovery.
+if [ -z "$WAYLAND_DISPLAY" ] && [ -z "$DISPLAY" ] && [ "$(tty)" = "/dev/tty1" ]; then
+    _mark="/dev/shm/.kde-login-seen-$(id -u)"
+    if [ -e "$_mark" ]; then
+        # Re-login after a logout: keep requesting a lock until the Plasma screen
+        # locker is actually up (loginctl returns 0 even before it is listening),
+        # then stop once the session reports LockedHint=yes.
+        ( _s="$XDG_SESSION_ID"
+          for _i in $(seq 1 60); do
+              sleep 1
+              loginctl lock-session 2>/dev/null
+              [ "$(loginctl show-session "$_s" -p LockedHint --value 2>/dev/null)" = "yes" ] && exit 0
+          done ) &
+    else
+        : > "$_mark"
+    fi
+    exec /usr/lib/x86_64-linux-gnu/libexec/plasma-dbus-run-session-if-needed /usr/bin/startplasma-wayland
+fi

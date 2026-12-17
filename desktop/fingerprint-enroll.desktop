@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Fingerprint Enrollment
+GenericName=Fingerprint Manager
+Comment=Enroll, test and manage fingerprints for login and sudo
+# Adjust these two paths to wherever you install the GUI + icon (see README).
+Exec=python3 /usr/local/share/fingerprint-enroll/fingerprint-enroll.py
+Icon=/usr/local/share/fingerprint-enroll/fingerprint-enroll.svg
+Terminal=false
+Categories=Settings;Security;
+Keywords=fingerprint;finger;biometric;enroll;fprint;reader;login;auth;scanner;
+StartupNotify=true
